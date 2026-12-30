@@ -1,0 +1,14 @@
+.SYNTAX MODEL
+TERM = '(' EXPR ')'
+     / 'relu' TERM .OUT('(relu' 'R' 'R' '0' ')')
+     / 'sqr' TERM .OUT('(sqr' 'R' 'R' '0' ')')
+     / '`' .ID .OUT('(ld' 'R' * ' 0' ')')
+     / .ID .OUT('(add' 'R' * ' 0' ')').,
+EXPR = TERM
+       .OUT('(add' *1 'R' '0' ')')
+       ( '+' EXPR .OUT('(add' 'R' *1 'R' ')')
+       / '-' EXPR .OUT('(sub' 'R' *1 'R' ')')
+       / '.' EXPR .OUT('(dot' 'R' *1 'R' ')')
+       / .EMPTY .OUT('(add' 'R' *1 '0' ')') ).,
+MODEL = EXPR ';' .OUT('(add' 'OUT' 'R' '0' ')').,
+.END
