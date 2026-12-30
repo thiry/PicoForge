@@ -10,20 +10,20 @@ LDLIBS = -lm
 
 all: test
 
-build/golf: golf.c
+build/picoforge: picoforge.c
 	@mkdir -p build
-	$(CC) $(SIMDFLAGS) golf.c -o build/golf $(LDLIBS)
+	$(CC) $(SIMDFLAGS) picoforge.c -o build/picoforge $(LDLIBS)
 
-build/golf_scalar: golf.c
+build/picoforge_scalar: picoforge.c
 	@mkdir -p build
-	$(CC) $(SCALARFLAGS) golf.c -o build/golf_scalar $(LDLIBS)
+	$(CC) $(SCALARFLAGS) picoforge.c -o build/picoforge_scalar $(LDLIBS)
 
-test: build/golf build/golf_scalar
-	./build/golf_scalar test
-	./build/golf test
+test: build/picoforge build/picoforge_scalar
+	./build/picoforge_scalar test
+	./build/picoforge test
 
 train: test
-	./build/golf train 4
+	./build/picoforge train 4
 
 bench: train
 	python3 tools/bench.py

@@ -42,8 +42,8 @@ def sha(b):
 
 def main():
     ap = argparse.ArgumentParser(description="Automated verification and determinism check for PicoForge.")
-    ap.add_argument("--quick", action="store_true", help="smoke determinism test with GOLF_SEEDS=4 GOLF_EPOCHS=800")
-    ap.add_argument("--threads", type=int, default=4, help="threads for golf train (default 4)")
+    ap.add_argument("--quick", action="store_true", help="smoke determinism test with PICOFORGE_SEEDS=4 PICOFORGE_EPOCHS=800")
+    ap.add_argument("--threads", type=int, default=4, help="threads for picoforge train (default 4)")
     ap.add_argument("--bench", action="store_true", help="also run full tools/bench.py (i5-1335U topology specific, takes minutes)")
     args = ap.parse_args()
 
@@ -68,12 +68,12 @@ def main():
     for idx in (1, 2):
         env = dict(os.environ)
         if args.quick:
-            env["GOLF_SEEDS"] = "4"
-            env["GOLF_EPOCHS"] = "800"
+            env["PICOFORGE_SEEDS"] = "4"
+            env["PICOFORGE_EPOCHS"] = "800"
         else:
-            env.pop("GOLF_SEEDS", None)
-            env.pop("GOLF_EPOCHS", None)
-        _, err = run(["./build/golf", "train", str(args.threads)], env=env)
+            env.pop("PICOFORGE_SEEDS", None)
+            env.pop("PICOFORGE_EPOCHS", None)
+        _, err = run(["./build/picoforge", "train", str(args.threads)], env=env)
         lines = [ln for ln in err.splitlines() if ln.startswith("seed ")]
         print("\n".join(lines[:2] + (["..."] if len(lines) > 4 else []) + lines[-2:] if len(lines) > 4 else lines), flush=True)
         mrun = read_metrics()

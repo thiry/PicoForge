@@ -45,7 +45,7 @@ typedef struct { uint64_t s; } Rng;
 typedef struct { F best_val, last_tr, last_va; int best_ep; } TRes;
 
 static int m2_errpos;
-static void die(const char *m){ fprintf(stderr,"golf: %s\n",m); exit(1); }
+static void die(const char *m){ fprintf(stderr,"picoforge: %s\n",m); exit(1); }
 static void *xrealloc(void *p, size_t n){ void *q=realloc(p,n?n:1); if(!q) die("memoire insuffisante"); return q; }
 static void *xcalloc(size_t n, size_t z){ void *q=calloc(n?n:1,z); if(!q) die("memoire insuffisante"); return q; }
 static char *slurp(const char *f){
@@ -602,7 +602,7 @@ static void write_latent(Pool *P, Prog *g){
 }
 static int cmd_train(int T){
   Built B; build_all(&B); Pool base; iris_setup(&base,"data/iris.csv");
-  int epochs=getenv("GOLF_EPOCHS")?atoi(getenv("GOLF_EPOCHS")):8000, seeds=getenv("GOLF_SEEDS")?atoi(getenv("GOLF_SEEDS")):16, ntr=102, nva=24;
+  int epochs=getenv("PICOFORGE_EPOCHS")?atoi(getenv("PICOFORGE_EPOCHS")):8000, seeds=getenv("PICOFORGE_SEEDS")?atoi(getenv("PICOFORGE_SEEDS")):16, ntr=102, nva=24;
   double tstart=now_s();
   FILE *hf=fopen("build/history.csv","w"); fprintf(hf,"seed,epoch,train_mse,val_mse\n");
   FILE *sf=fopen("build/seeds.csv","w"); fprintf(sf,"seed,best_ep,best_val,train_mse,val_mse,test_mse,r2mean\n");
@@ -664,7 +664,7 @@ static int cmd_trainbench(int argc, char **argv){
   printf("%.9f\n",dt); fflush(stdout); pool_free(&P); prog_free(&g); return 0;
 }
 
-static void usage(void){ fprintf(stderr,"usage: golf {build|test|train|bench|benchone|trainbench}\n"); exit(2); }
+static void usage(void){ fprintf(stderr,"usage: picoforge {build|test|train|bench|benchone|trainbench}\n"); exit(2); }
 int main(int argc, char **argv){
   ensure_build(); if(argc<2) usage();
   if(!strcmp(argv[1],"build")){ Built B; build_all(&B); clean_built(&B); return 0; }

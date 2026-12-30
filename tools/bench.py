@@ -7,11 +7,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCALAR = str(ROOT / "build/golf_scalar")
-SIMD = str(ROOT / "build/golf")
+SCALAR = str(ROOT / "build/picoforge_scalar")
+SIMD = str(ROOT / "build/picoforge")
 
 BASE_ENV = dict(os.environ, OMP_PROC_BIND="true")
-BASE_ENV.pop("GOLF_PIN", None)
+BASE_ENV.pop("PICOFORGE_PIN", None)
 
 TOPOS = [
     ("P2", "2 coeurs P", "0,2", [1, 2]),

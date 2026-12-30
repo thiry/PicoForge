@@ -1,6 +1,6 @@
 # PicoForge
 
-PicoForge is a tiny, self-contained software forge implemented in a single C file (`golf.c`, 677 lines, 39,774 bytes): a self-hosting Meta II metacompiler, a small vector bytecode VM, and reverse-mode automatic differentiation with OpenMP-parallel training. Its only runtime dependencies are the C standard library, `libm`, and OpenMP.
+PicoForge is a tiny, self-contained software forge implemented in a single C file (`picoforge.c`, 677 lines, 39,804 bytes): a self-hosting Meta II metacompiler, a small vector bytecode VM, and reverse-mode automatic differentiation with OpenMP-parallel training. Its only runtime dependencies are the C standard library, `libm`, and OpenMP.
 
 It combines:
 
@@ -15,8 +15,7 @@ All software files are distributed under the **MIT License** (see `Licence.txt` 
 
 ## 1. Quick start (read the `make` note first)
 
-> **Important — do NOT run bare `make` in this repository.**
-> The default target is `make test` (scalar and SIMD builds and self-tests). Use explicit targets for longer runs: `make train`, `make bench`, `make analyze`. `make clean` removes `build/`.
+> **Note on bare `make` in this repository.** The default target is `all: test`, so bare `make` and `make test` are identical (scalar and SIMD builds and self-tests). Use explicit targets for longer runs: `make train`, `make bench`, `make analyze`. `make clean` removes only `build/`.
 
 Minimal verification (about 2–5 seconds on a modern x86-64 CPU):
 
@@ -30,7 +29,7 @@ Expected terminal output (two lines — scalar binary first, SIMD binary second;
 tests OK (unit=0 comp_out=0 comp_grad=0 grad_rel=1.21587e-10 fixed=1)
 tests OK (unit=0 comp_out=0 comp_grad=0 grad_rel=1.21587e-10 fixed=1)
 ```
-(The exact last digits of `grad_rel` may vary slightly with CPU FMA/AVX instruction set; the pass threshold asserted by `golf.c` is `1e-7`, and `golf.c` returns exit code `0` on success and `1` on failure.)
+(The exact last digits of `grad_rel` may vary slightly with CPU FMA/AVX instruction set; the pass threshold asserted by `picoforge.c` is `1e-7`, and `picoforge.c` returns exit code `0` on success and `1` on failure.)
 
 One-command automated check (standard-library Python 3 only; runs `make test`, asserts the metrics in `build/metrics.txt`, and runs the 16-seed Iris training **twice** to prove bit-identical `seeds.csv`, `weights.csv`, `history.csv`, and `latent.csv`):
 
@@ -38,7 +37,7 @@ One-command automated check (standard-library Python 3 only; runs `make test`, a
 python3 reproduce.py
 ```
 
-Fast smoke version (~2 seconds, uses `GOLF_SEEDS=4 GOLF_EPOCHS=800` for the determinism runs):
+Fast smoke version (~2 seconds, uses `PICOFORGE_SEEDS=4 PICOFORGE_EPOCHS=800` for the determinism runs):
 
 ```sh
 python3 reproduce.py --quick
@@ -48,10 +47,10 @@ python3 reproduce.py --quick
 
 ## 2. Dependencies
 
-### Core C software (`make test`, `make train`, `./build/golf build|test|train|benchone|trainbench`)
+### Core C software (`make test`, `make train`, `./build/picoforge build|test|train|benchone|trainbench`)
 - **C compiler**: `gcc` with C11 + OpenMP support (tested with **GCC 15.3.1** on Linux x86-64, Fedora/RHEL family).
 - **Standard/POSIX environment**: `libc`, `libm`, `libgomp` (OpenMP), POSIX `mkdir("build", 0755)` (created automatically by the binary itself, no shell needed to create `build/`), and `make`. CPU model reporting reads `/proc/cpuinfo` on Linux and falls back gracefully to a placeholder string if absent.
-- **Python**: not needed to compile or run `golf` itself.
+- **Python**: not needed to compile or run `picoforge` itself.
 - **Hardware**: any x86-64 CPU (SSE2 baseline) if built without `-march=native`, or native ISA when `-march=native` is used. Not tied to the reference CPU for correctness tests.
 
 ### Optional benchmark driver (`make bench` → `tools/bench.py`)
@@ -65,7 +64,7 @@ python3 reproduce.py --quick
 - LaTeX (`pdflatex`) is **not required** to use or reproduce any result of the software.
 
 ### Clang note
-`golf.c` uses `#include <omp.h>` and OpenMP pragmas. On systems with Clang, install an OpenMP runtime and headers (e.g., `libomp` / `libomp-dev` / `libomp-devel`) and compile with `-Xpreprocessor -fopenmp` or `-fopenmp` as appropriate for your distribution. Clang was **not** tested in our reference environment (no `libomp` installed there); all verification numbers reported here were obtained with GCC.
+`picoforge.c` uses `#include <omp.h>` and OpenMP pragmas. On systems with Clang, install an OpenMP runtime and headers (e.g., `libomp` / `libomp-dev` / `libomp-devel`) and compile with `-Xpreprocessor -fopenmp` or `-fopenmp` as appropriate for your distribution. Clang was **not** tested in our reference environment (no `libomp` installed there); all verification numbers reported here were obtained with GCC.
 
 ---
 
@@ -73,8 +72,8 @@ python3 reproduce.py --quick
 
 | Path | Role |
 |---|---|
-| `golf.c` | Entire software system (677 lines): VM, pool, assembler, Meta II interpreter and bootstrap, tape AD, Adam, tests, training, benchmark workers |
-| `Makefile` | Build targets (`build/golf`, `build/golf_scalar`, `test`, `train`, `bench`, `analyze`, `clean`) |
+| `picoforge.c` | Entire software system (677 lines): VM, pool, assembler, Meta II interpreter and bootstrap, tape AD, Adam, tests, training, benchmark workers |
+| `Makefile` | Build targets (`build/picoforge`, `build/picoforge_scalar`, `test`, `train`, `bench`, `analyze`, `clean`) |
 | `meta2.meta` | Meta II metacompiler grammar in Meta II (33 lines, compiled to 165 instructions) |
 | `boot.m2s` | Hand-written Meta II assembler program used to bootstrap the compiler binary |
 | `k.meta` | K-like expression grammar in Meta II (14 lines, 501 bytes; compiles to `kcompiler.m2`, 113 instructions / 1,039 bytes) |
@@ -96,41 +95,41 @@ The core source and grammar files above are byte-identical to those used to prod
 ## 4. Building and CLI reference
 
 ### Compiler flags in `Makefile`
-- SIMD binary `build/golf`: `gcc -O3 -std=gnu11 -march=native -fopenmp -Wall -Wextra -Wno-unused-parameter -fopt-info-vec-optimized=build/vec.log golf.c -o build/golf -lm` (vectorization log written to `build/vec.log`).
-- Scalar binary `build/golf_scalar`: same base flags plus `-DSCALAR -fno-tree-vectorize -fno-tree-slp-vectorize` (disables explicit SIMD macros and auto-vectorization for a true scalar reference).
+- SIMD binary `build/picoforge`: `gcc -O3 -std=gnu11 -march=native -fopenmp -Wall -Wextra -Wno-unused-parameter -fopt-info-vec-optimized=build/vec.log picoforge.c -o build/picoforge -lm` (vectorization log written to `build/vec.log`).
+- Scalar binary `build/picoforge_scalar`: same base flags plus `-DSCALAR -fno-tree-vectorize -fno-tree-slp-vectorize` (disables explicit SIMD macros and auto-vectorization for a true scalar reference).
 
 Manual compilation examples (all tested):
 ```sh
 mkdir -p build
-gcc -O3 -std=gnu11 -march=native -fopenmp golf.c -o build/golf -lm
-gcc -O3 -std=gnu11 -march=native -fopenmp -DSCALAR -fno-tree-vectorize -fno-tree-slp-vectorize golf.c -o build/golf_scalar -lm
+gcc -O3 -std=gnu11 -march=native -fopenmp picoforge.c -o build/picoforge -lm
+gcc -O3 -std=gnu11 -march=native -fopenmp -DSCALAR -fno-tree-vectorize -fno-tree-slp-vectorize picoforge.c -o build/picoforge_scalar -lm
 # Portable x86-64 generic (SSE2 baseline, strict C11) builds also compile and pass tests:
-gcc -O3 -std=c11 -fopenmp -Wall -Wextra -Werror golf.c -o build/golf_c11 -lm
+gcc -O3 -std=c11 -fopenmp -Wall -Wextra -Werror picoforge.c -o build/picoforge_c11 -lm
 ```
 
-### `golf` command-line interface
+### `picoforge` command-line interface
 Usage line emitted on missing/unknown arguments (exit code 2):
-`usage: golf {build|test|train|bench|benchone|trainbench}`
+`usage: picoforge {build|test|train|bench|benchone|trainbench}`
 
 | Command | Arguments and defaults | What it does / outputs |
 |---|---|---|
 | `build` | none | Runs the full bootstrap chain at runtime (`boot.m2s` → Meta II fixed point → `kcompiler.m2` → compiles `model.k` → assembles and optimizes `model.vm`) and writes compiler/VM artifacts to `build/`. Exits 0. |
 | `test` | none | Runs all automated checks, writes `build/iris_init.pool`, `build/split.csv`, and truncates then writes 22 keys to `build/metrics.txt`; prints `tests OK (...)` and returns `0` (`1` on failure). |
-| `train [T]` | `T` threads, default `4`; environment overrides `GOLF_EPOCHS` (default `8000`) and `GOLF_SEEDS` (default `16`) | Runs the full Iris 4→2→4 experiment with best-validation checkpointing per seed; writes `build/history.csv`, `build/seeds.csv`, `build/weights.csv`, `build/latent.csv`, `build/norm.txt`, `build/iris_best.pool`, and **appends** 27 metric lines (7 build + 20 training/CPU) to `build/metrics.txt`. Progress lines `seed ... best_ep=... val=... test=...` are printed on **stderr**. |
+| `train [T]` | `T` threads, default `4`; environment overrides `PICOFORGE_EPOCHS` (default `8000`) and `PICOFORGE_SEEDS` (default `16`) | Runs the full Iris 4→2→4 experiment with best-validation checkpointing per seed; writes `build/history.csv`, `build/seeds.csv`, `build/weights.csv`, `build/latent.csv`, `build/norm.txt`, `build/iris_best.pool`, and **appends** 27 metric lines (7 build + 20 training/CPU) to `build/metrics.txt`. Progress lines `seed ... best_ep=... val=... test=...` are printed on **stderr**. |
 | `bench` | none | Equivalent to `python3 tools/bench.py` (requires `taskset` and compatible `TOPOS`; see Section 6). |
-| `benchone d h B iters T back` | `d` input dim, `h` hidden dim, `B` batch/sample count, `iters` timed iterations, `T` threads, `back` = `0` (inference) or `1` (forward+gradient tape) | Microbenchmark worker normally called by `tools/bench.py`. Requires `build/model.vm` (run `./build/golf build` first). Runs `iters/4 + 1` warmup iterations and `iters` timed iterations; prints `<samples_per_sec> <checksum>`. |
+| `benchone d h B iters T back` | `d` input dim, `h` hidden dim, `B` batch/sample count, `iters` timed iterations, `T` threads, `back` = `0` (inference) or `1` (forward+gradient tape) | Microbenchmark worker normally called by `tools/bench.py`. Requires `build/model.vm` (run `./build/picoforge build` first). Runs `iters/4 + 1` warmup iterations and `iters` timed iterations; prints `<samples_per_sec> <checksum>`. |
 | `trainbench d h ntrain epochs T` | `d`, `h` dimensions; `ntrain` training samples; `epochs` Adam epochs; `T` threads | Training microbenchmark worker normally called by `tools/bench.py` (validation sample count is fixed to 16 internally, validation interval 1000 epochs, `hf=NULL` so no per-epoch logging or extra log barrier). Requires `build/model.vm`. Prints wall time in seconds. |
 
-Examples of portable worker runs without `taskset` (after `./build/golf build`):
+Examples of portable worker runs without `taskset` (after `./build/picoforge build`):
 ```sh
-./build/golf benchone 32 8 1024 160 1 1
-./build/golf benchone 32 8 1024 160 4 1
-./build/golf trainbench 4 2 102 8000 4
+./build/picoforge benchone 32 8 1024 160 1 1
+./build/picoforge benchone 32 8 1024 160 4 1
+./build/picoforge trainbench 4 2 102 8000 4
 ```
 
-**Working directory and exit codes**: always run `./build/golf ...` and `make ...` from the **top-level repository root**, never from inside `build/`. The binary opens `boot.m2s`, `meta2.meta`, `k.meta`, `model.k` and `ref.asm` (plus `data/iris.csv` for `test`/`train`, and `tools/bench.py` for `golf bench`) by paths relative to the current working directory, and writes outputs into `build/` relative to it. Only `test` uses its exit code as a test pass/fail verdict (`0` pass, `1` failed assertion, `2` usage error); `build`, `train`, `benchone` and `trainbench` return `0` on normal completion.
+**Working directory and exit codes**: always run `./build/picoforge ...` and `make ...` from the **top-level repository root**, never from inside `build/`. The binary opens `boot.m2s`, `meta2.meta`, `k.meta`, `model.k` and `ref.asm` (plus `data/iris.csv` for `test`/`train`, and `tools/bench.py` for `picoforge bench`) by paths relative to the current working directory, and writes outputs into `build/` relative to it. Only `test` uses its exit code as a test pass/fail verdict (`0` pass, `1` failed assertion, `2` usage error); `build`, `train`, `benchone` and `trainbench` return `0` on normal completion.
 
-**Note on `build/metrics.txt` (exact measured line counts)**: `golf test` truncates the file to zero length and writes **22 lines** (`make test` runs `golf_scalar test` then `golf test`, each truncating, so afterwards the file contains the 22 lines of the SIMD run). `golf build` **appends 7 lines** (the `build_all` metrics: `m2_meta_instr`, `m2_k_instr`, `m2_k_bc_bytes`, `vm_instr_raw`, `vm_instr_opt`, `vm_ref_instr`, `vm_bc_bytes`). `golf train T` **appends 27 lines** (those same 7 build lines plus 20 lines: `best_seed`, `iris_train_mse`, `iris_val_mse`, `iris_test_mse`, 12 `iris_*_r2_*` values, `cpu_threads_max`, `train_parallel_threads`, `train_wall_s` and `cpu_model`). Consequently `make train` (which runs `test` then `train 4`) leaves **49 lines** in `build/metrics.txt`, and two consecutive `train` runs append duplicate keys. Parsers should take the last occurrence of each key (this is what `reproduce.py` does via `dict(line.split("=", 1) for line in ...)`).
+**Note on `build/metrics.txt` (exact measured line counts)**: `picoforge test` truncates the file to zero length and writes **22 lines** (`make test` runs `picoforge_scalar test` then `picoforge test`, each truncating, so afterwards the file contains the 22 lines of the SIMD run). `picoforge build` **appends 7 lines** (the `build_all` metrics: `m2_meta_instr`, `m2_k_instr`, `m2_k_bc_bytes`, `vm_instr_raw`, `vm_instr_opt`, `vm_ref_instr`, `vm_bc_bytes`). `picoforge train T` **appends 27 lines** (those same 7 build lines plus 20 lines: `best_seed`, `iris_train_mse`, `iris_val_mse`, `iris_test_mse`, 12 `iris_*_r2_*` values, `cpu_threads_max`, `train_parallel_threads`, `train_wall_s` and `cpu_model`). Consequently `make train` (which runs `test` then `train 4`) leaves **49 lines** in `build/metrics.txt`, and two consecutive `train` runs append duplicate keys. Parsers should take the last occurrence of each key (this is what `reproduce.py` does via `dict(line.split("=", 1) for line in ...)`).
 
 ---
 
@@ -180,8 +179,8 @@ At the start of `build`, `test`, and `train`, the runtime compiles everything fr
   - Optimizer updates (Adam with bias correction) use `#pragma omp for schedule(static)` over parameters `p = 0 .. np-1`; each thread reduces the gradient of its assigned parameter by summing the private buffers in **fixed thread order** (`t = 0 .. T-1`) and updates that parameter in place, so weight trajectories do not depend on race scheduling.
   - For `history.csv` logging (`hf != NULL`), an explicit OpenMP barrier is inserted right after the per-thread loss publication on logged epochs (`ep==1 || ep % val_every == 0 || ep==epochs`) so the reported epoch training loss is complete and deterministic. This barrier is skipped in `trainbench` (`hf == NULL`, where `val_every=1000`), so microbenchmarks have no extra synchronization overhead.
 
-### Automated checks (`golf test`, `make test`)
-Run identically on `build/golf_scalar` and `build/golf`:
+### Automated checks (`picoforge test`, `make test`)
+Run identically on `build/picoforge_scalar` and `build/picoforge`:
 
 | Check | Metric key(s) | Pass criterion / reference value |
 |---|---|---|
@@ -207,7 +206,7 @@ Because `model.vm` contains only pool-relative symbol references and generic ins
 - **Min-max normalization fitted on training split only**: per-feature `min` and `1/(max-min)` are computed from the 102 training samples only (saved in `build/norm.txt` as two columns `min` and `scale`, i.e., `z = (x - min)*scale`); both network input and reconstruction target (`TGT`) are this normalized 4-vector.
 - **Model**: 4→2→4 dense bottleneck autoencoder (`22` parameters: `W1` 4×2, `B1` 2, `W2` 2×4, `B2` 4) with `relu` hidden activation (`model.k`).
 - **Optimization**: Adam with `lr = 0.01`, `beta1 = 0.9`, `beta2 = 0.999`, `eps = 1e-8` and bias-corrected step `alpha`, mean squared loss scaled by `1/(ntrain*d)` (`sc = 1.0/(ntrain*d)`); batch = all 102 training samples (sample-parallel full-batch loss and gradient), `8000` epochs, validation and checkpointing evaluated at epoch 1 and every `20` epochs (`ep==1 || ep%val_every==0 || ep==epochs`, i.e., 401 logged epochs per seed, `16 × 401 = 6416` data rows in `history.csv`); best checkpoint retained by minimum validation MSE (`best_ep`, `best_val`).
-- **16 seeds** `s = 0..15` (Box–Muller normal initialization from seed-dependent PRNG streams), executed serially one seed after another; parallelism (`T`) is inside each seed's training epoch (`./build/golf train 4` or `make train`). Total processed training samples across 16 seeds = `16 × 102 × 8000 ≈ 13.06 M`.
+- **16 seeds** `s = 0..15` (Box–Muller normal initialization from seed-dependent PRNG streams), executed serially one seed after another; parallelism (`T`) is inside each seed's training epoch (`./build/picoforge train 4` or `make train`). Total processed training samples across 16 seeds = `16 × 102 × 8000 ≈ 13.06 M`.
 - **Reference PCA / Eckart–Young bound**: PCA is computed by `tools/analyze.py` from the training split; rank-2 projection test MSE is the Eckart–Young optimal linear rank-2 bound (`0.00287237`). Rank-1 linear baseline MSE is `0.0118267` (test).
 
 ### Expected results on the reference machine (Linux, GCC 15.3.1, `train 4`)
@@ -229,9 +228,9 @@ The main scientific lesson of the benchmark is about **small-validation-set sele
 ### How to change the scale quickly
 For a fast smoke run without editing code:
 ```sh
-GOLF_SEEDS=2 GOLF_EPOCHS=1000 ./build/golf train 4
+PICOFORGE_SEEDS=2 PICOFORGE_EPOCHS=1000 ./build/picoforge train 4
 ```
-(remember to run plain `./build/golf train 4` again afterwards to restore the full 16-seed outputs). Note that `train` is specifically wired to the Iris 102/24/24 split constants (102/24/24 and `s < 102`, `s < 126` cutoffs); arbitrary datasets or other sample counts are used through the library functions `pool_base`, `train_run`, and `sample_pass` (as demonstrated by the 6→3→6 synthetic test in `cmd_test`), not through the `train` CLI.
+(remember to run plain `./build/picoforge train 4` again afterwards to restore the full 16-seed outputs). Note that `train` is specifically wired to the Iris 102/24/24 split constants (102/24/24 and `s < 102`, `s < 126` cutoffs); arbitrary datasets or other sample counts are used through the library functions `pool_base`, `train_run`, and `sample_pass` (as demonstrated by the 6→3→6 synthetic test in `cmd_test`), not through the `train` CLI.
 
 ---
 
@@ -275,7 +274,7 @@ GOLF_SEEDS=2 GOLF_EPOCHS=1000 ./build/golf train 4
 
 | Build configuration | Command flags | Result |
 |---|---|---|
-| Reference native SIMD | `make test` (`-O3 -std=gnu11 -march=native -fopenmp`) | PASS on `golf_scalar` and `golf` (`grad_rel` ≈ `1.22e-10`) |
+| Reference native SIMD | `make test` (`-O3 -std=gnu11 -march=native -fopenmp`) | PASS on `picoforge_scalar` and `picoforge` (`grad_rel` ≈ `1.22e-10`) |
 | Generic x86-64 SSE2 (no `-march=native`) | `gcc -O3 -std=gnu11 -fopenmp -Wall -Wextra` | Compiles cleanly, `test` PASS |
 | Strict ISO C11 (no GNU extensions) | `gcc -O3 -std=c11 -fopenmp -Wall -Wextra -Werror` | Compiles cleanly, `test` PASS |
 | Scalar build | `-DSCALAR -fno-tree-vectorize -fno-tree-slp-vectorize` | Compiles cleanly, `test` PASS |
@@ -289,7 +288,7 @@ GOLF_SEEDS=2 GOLF_EPOCHS=1000 ./build/golf train 4
 - **Grammar scope**: `k.meta` supports only `relu`, `sqr`, unary backtick pool symbol loading (`` `SYM ``), and left/nested parenthesized binary `+`, `-`, `.` (dot). There are no operator precedence levels, no user-defined functions, no loops in K, and `model.k` must be explicitly parenthesized.
 - **Compilation quality**: the compiled model uses 25 optimized VM instructions (620 bytes), versus 13 instructions in hand-tuned `ref.asm` — the compiler prioritizes transparency and self-hosting over optimal register allocation. No CSE or linear scan register allocation is performed beyond the sliding-window peephole.
 - **Training mode**: batch loss/gradient is accumulated sample by sample over per-thread tapes rather than fused matrix–matrix GEMM microkernels; as a consequence it is substantially slower than OpenBLAS dense kernels on large layers (quantified above).
-- **CLI scope**: `golf train` is dedicated to the Iris 102/24/24 experiment protocol; general dimension/loss experiments use the C API (`pool_base`, `train_run`, `sample_pass`) or `model.k` + `model.vm`.
+- **CLI scope**: `picoforge train` is dedicated to the Iris 102/24/24 experiment protocol; general dimension/loss experiments use the C API (`pool_base`, `train_run`, `sample_pass`) or `model.k` + `model.vm`.
 - **Scientific scope**: this is a software/methodology proof-of-compactness and a controlled study of bottleneck rank dynamics and small-validation-set selection bias on 150 Iris samples — it does **not** claim state-of-the-art Iris classification or dimensionality reduction.
 
 ---

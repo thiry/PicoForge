@@ -2,15 +2,15 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using these metadata."
 type: software
 title: "PicoForge: A tiny forge for meta-compilation, vector VM execution, and reverse-mode autodiff"
-abstract: "PicoForge is a single-file C11/OpenMP stack (677 lines) combining a 7-instruction vector-register virtual machine with a symbol pool, an S-expression assembler with peephole optimization, a 19-instruction self-hosting Meta II metacompiler compiling a K-like grammar, and reverse-mode tape automatic differentiation with parallel Adam training, demonstrated on an Iris autoencoder and synthetic workloads."
+abstract: "PicoForge is a single-file C11/OpenMP stack (677 lines) combining a 7-instruction vector-register virtual machine with a symbol pool, an S-expression assembler with peephole optimization, a 19-opcode self-hosting Meta II metacompiler compiling a K-like grammar, and reverse-mode tape automatic differentiation with parallel Adam training, demonstrated on an Iris autoencoder and synthetic workloads."
 authors:
   - family-names: Thiry
     given-names: Laurent
     orcid: "https://orcid.org/0000-0002-5561-8372"
     email: "laurent.thiry@uha.fr"
     affiliation: "Université de Haute-Alsace"
-version: "1.0.0"
-date-released: 2026-12-29
+version: "1.0.1"
+date-released: 2026-12-30
 license: MIT
 repository-code: "https://github.com/thiry/PicoForge"
 keywords:

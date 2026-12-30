@@ -1,6 +1,6 @@
 {
   "title": "PicoForge: A tiny forge for meta-compilation, vector VM execution, and reverse-mode autodiff",
-  "description": "PicoForge (v1.0.0) is a 677-line C11/OpenMP software stack combining a 7-instruction vector virtual machine with a symbol pool, an optimizing S-expression assembler, a self-hosting 19-instruction Meta II metacompiler compiling a K-like grammar, and reverse-mode tape automatic differentiation with OpenMP/SIMD Adam training. Includes automated tests, finite-difference gradient checks, self-hosting fixed-point verification, a 16-seed Iris autoencoder experiment, and CPU microbenchmarks. Licensed under MIT (dataset data/iris.csv: UCI ML Repository, Fisher 1936, CC BY 4.0).",
+  "description": "PicoForge (v1.0.1) is a 677-line C11/OpenMP software stack combining a 7-instruction vector virtual machine with a symbol pool, an optimizing S-expression assembler, a self-hosting 19-opcode Meta II metacompiler compiling a K-like grammar, and reverse-mode tape automatic differentiation with OpenMP/SIMD Adam training. Includes automated tests, finite-difference gradient checks, self-hosting fixed-point verification, a 16-seed Iris autoencoder experiment, and CPU microbenchmarks. Licensed under MIT (dataset data/iris.csv: UCI ML Repository, Fisher 1936, CC BY 4.0).",
   "creators": [
     {
       "name": "Thiry, Laurent",
@@ -8,7 +8,7 @@
       "orcid": "0000-0002-5561-8372"
     }
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "upload_type": "software",
   "access_right": "open",

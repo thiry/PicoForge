@@ -283,7 +283,7 @@ def file_info(path):
     nonempty = sum(1 for l in lines if l.strip())
     return len(lines), nonempty, len(data), len(txt)
 
-golf_lines, golf_nonempty, golf_bytes, _ = file_info("golf.c")
+golf_lines, golf_nonempty, golf_bytes, _ = file_info("picoforge.c")
 km_lines, km_nonempty, km_bytes, _ = file_info("k.meta")
 mk_lines, mk_nonempty, mk_bytes, mk_chars = file_info("model.k")
 meta_lines, meta_nonempty, meta_bytes, _ = file_info("meta2.meta")
@@ -298,7 +298,7 @@ if os.path.exists(f"{B}/vec.log"):
             vec_opt_lines += 1
             if "32 byte vectors" in line:
                 vec_32b += 1
-            m = re.search(r"golf\.c:(\d+):\d+", line)
+            m = re.search(r"picoforge\.c:(\d+):\d+", line)
             if m:
                 vec_loops.add(int(m.group(1)))
 

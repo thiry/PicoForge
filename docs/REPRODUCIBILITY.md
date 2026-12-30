@@ -1,4 +1,4 @@
-# Reproducibility and verification record (PicoForge v1.0.0)
+# Reproducibility and verification record (PicoForge v1.0.1)
 
 This document records what was actually executed and verified on the software in this repository, how to reproduce it, and which numbers are deterministic versus environment-dependent.
 
@@ -14,20 +14,20 @@ This document records what was actually executed and verified on the software in
 
 ## 2. Automated one-command verification
 
-From a clean checkout of the repository (**run all commands from the repository root**, since `golf` opens `boot.m2s`, `meta2.meta`, `k.meta`, `model.k`, `ref.asm` and `data/iris.csv` relative to the current working directory; no `build/` directory is needed, `golf.c` creates it via `mkdir("build",0755)`):
+From a clean checkout of the repository (**run all commands from the repository root**, since `picoforge` opens `boot.m2s`, `meta2.meta`, `k.meta`, `model.k`, `ref.asm` and `data/iris.csv` relative to the current working directory; no `build/` directory is needed, `picoforge.c` creates it via `mkdir("build",0755)`):
 
 ```sh
 python3 reproduce.py
 ```
 
 Steps executed by `reproduce.py`:
-1. `make test` — compiles `build/golf` and `build/golf_scalar` and runs `test` on both. Asserts two `tests OK` lines and exit code 0.
-2. Reads `build/metrics.txt` (`golf test` truncates the file and writes 22 keys; `train` later appends 27 keys per run without truncating, so last-occurrence-wins parsing is used) and asserts:
+1. `make test` — compiles `build/picoforge` and `build/picoforge_scalar` and runs `test` on both. Asserts two `tests OK` lines and exit code 0.
+2. Reads `build/metrics.txt` (`picoforge test` truncates the file and writes 22 keys; `train` later appends 27 keys per run without truncating, so last-occurrence-wins parsing is used) and asserts:
    - `meta2_fixed_point = 1`, `meta2_canon = 1`;
    - `kcompiler_roundtrip = 1`, `vm_bin_roundtrip = 1`, `pool_bin_roundtrip = 1`;
    - `unit_vm_err < 1e-12`, `compiler_diff_out < 1e-12`, `compiler_diff_grad < 1e-12`;
    - `grad_max_rel < 1e-7`, `gen_6_3_6_grad_rel < 1e-7`, `gen_6_3_6_val1 < 0.5 * gen_6_3_6_val0`.
-3. Runs `./build/golf train 4` **twice** with default `GOLF_SEEDS=16`, `GOLF_EPOCHS=8000` and asserts that all four files below have **identical SHA-256 hashes between run 1 and run 2**:
+3. Runs `./build/picoforge train 4` **twice** with default `PICOFORGE_SEEDS=16`, `PICOFORGE_EPOCHS=8000` and asserts that all four files below have **identical SHA-256 hashes between run 1 and run 2**:
    - `build/seeds.csv`
    - `build/weights.csv`
    - `build/history.csv`
@@ -38,7 +38,7 @@ Options: `--quick` (4 seeds × 800 epochs for determinism check), `--threads T` 
 
 ## 3. Reference SHA-256 digests at fixed `T = 4`
 
-On the reference environment (i5-1335U, GCC 15.3.1, `-march=native`, `T = 4`, `GOLF_SEEDS`/`GOLF_EPOCHS` unset), four independent full runs of `train 4` (executed in two separate directories on separate occasions) produced bit-identical outputs:
+On the reference environment (i5-1335U, GCC 15.3.1, `-march=native`, `T = 4`, `PICOFORGE_SEEDS`/`PICOFORGE_EPOCHS` unset), four independent full runs of `train 4` (executed in two separate directories on separate occasions) produced bit-identical outputs:
 
 ```text
 3bf0b6b1c1f4c905bb730086e44ff4b2991dc18e9ab23c79de44d7d9b8946538  build/seeds.csv
@@ -47,7 +47,7 @@ d33bba1a14b989df13d117914c4643347c603cb2c682918994da39118749a50a  build/history.
 5a167e4c199e119a91311aae3e9b03661be4359189941a06c6612476bb2beabe  build/latent.csv
 ```
 
-Self-hosting artifacts produced by `./build/golf build` or `make test` are also deterministic integer/bytecode sequences:
+Self-hosting artifacts produced by `./build/picoforge build` or `make test` are also deterministic integer/bytecode sequences:
 
 - `build/meta2.s1` and `build/meta2.s2`: byte-identical to each other (2,589 bytes each, asserted by `meta2_fixed_point = 1`).
 - `build/kcompiler.m2`: 1,039 bytes (113 instructions).
@@ -69,14 +69,14 @@ Note on barriers in `trainbench` and `train`: every epoch of `train_run` has thr
 
 ## 5. Build portability matrix (executed and verified)
 
-All three GCC configurations below compiled `golf.c` cleanly and returned `tests OK ...` (exit 0) in isolated directories:
+All three GCC configurations below compiled `picoforge.c` cleanly and returned `tests OK ...` (exit 0) in isolated directories:
 
 | Configuration | Exact flags | Outcome |
 |---|---|---|
 | Native AVX2 / AVX2+FMA reference | `-O3 -std=gnu11 -march=native -fopenmp -Wall -Wextra` | `test` PASS |
 | Generic SSE2 baseline (no `-march=native`) | `-O3 -std=gnu11 -fopenmp` | `test` PASS, `grad_rel` ≈ `1.22e-10` |
 | Strict ISO C11 + `-Werror` | `-O3 -std=c11 -fopenmp -Wall -Wextra -Werror` | `test` PASS, `grad_rel` ≈ `1.22e-10` |
-| Scalar reference binary | `make build/golf_scalar` (`-DSCALAR -fno-tree-vectorize -fno-tree-slp-vectorize`) | `test` PASS, `grad_rel` ≈ `1.22e-10` |
+| Scalar reference binary | `make build/picoforge_scalar` (`-DSCALAR -fno-tree-vectorize -fno-tree-slp-vectorize`) | `test` PASS, `grad_rel` ≈ `1.22e-10` |
 
 Clang was not available with OpenMP headers on this machine (`fatal error: 'omp.h' file not found`), so Clang is documented as untested rather than claimed compatible out of the box. Installing `libomp` development headers enables OpenMP on Clang systems.
 
@@ -106,4 +106,8 @@ From the repository root, run:
 sha256sum -c SHA256SUMS
 ```
 
-This verifies that the canonical source files, grammars and dataset match the exact bytes released under tag `v1.0.0`.
+This verifies that the canonical source files, grammars and dataset match the exact bytes released under tag `v1.0.1`.
+
+## 8. Note on release v1.0.1
+
+Version v1.0.1 renames `golf.c` to `picoforge.c`, the binaries to `build/picoforge` and `build/picoforge_scalar`, and the environment overrides to `PICOFORGE_EPOCHS` and `PICOFORGE_SEEDS`. `picoforge.c` is 677 lines and 39,804 bytes. Numerical algorithms, seeds and reference training CSV hashes are unchanged from v1.0.0. Bare `make` runs `make test`; `make clean` removes only `build/`.
